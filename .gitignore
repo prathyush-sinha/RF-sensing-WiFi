@@ -1,0 +1,10 @@
+__pycache__/
+*.egg-info/
+.pytest_cache/
+outputs/
+data/
+.transfer/
+*.npz
+*.mat
+# SMPL model files have their own license: never commit them
+*.pkl
