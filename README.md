@@ -149,6 +149,10 @@ python scripts/eval_splits.py --sim ../outputs/mmfi/sim_lowband --real ../output
 python scripts/eval_splits.py --report ../outputs/mmfi/results/lowband
 ```
 
+The SMPL download names the neutral model `basicmodel_neutral_lbs_10_207_0_v1.1.0.pkl`:
+rename it to `SMPL_NEUTRAL.pkl`. SMPL-X ships `SMPLX_NEUTRAL.npz` as is.
+`MMFi_action_segments.csv` (used by `scripts/eval_rep_splitter.py`) comes with the MM-Fi release.
+
 Zip formats for step 2: videos as `<activity>/<clip>.mp4`; body models as
 `smpl/SMPL_NEUTRAL.pkl` and `smplx/SMPLX_NEUTRAL.npz`. Every script prints its options with `--help`.
 Results and their meaning: `docs/mmfi_sim2real.md`. Classifier details: `docs/classifier.md`.
