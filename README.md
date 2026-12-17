@@ -1,8 +1,34 @@
-# rfsim: WiFi sensing signals from video body meshes
+# Video-to-WiFi activity sensing (rfsim)
 
-`rfsim` turns a 3D human body mesh sequence (for example, extracted from a video)
-into the WiFi signal that a transmitter-receiver pair near the person would measure.
-It then makes the spectrograms used to train WiFi activity classifiers.
+[![tests](https://github.com/prathyush-sinha/RF-sensing-WiFi/actions/workflows/tests.yml/badge.svg)](https://github.com/prathyush-sinha/RF-sensing-WiFi/actions/workflows/tests.yml)
+![Python](https://img.shields.io/badge/python-3.10%2B-blue)
+[![License: MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
+
+`rfsim` turns ordinary video into simulated WiFi sensing data: it recovers a 3D body mesh per
+frame, simulates the WiFi signal a transmitter-receiver pair would measure, and makes the
+spectrograms used to train activity classifiers. It is then tested on 440 real WiFi recordings.
+
+## Results at a glance
+
+Benchmark: [MM-Fi](https://github.com/ybhbingo/MMFi_dataset), 40 people, 4 rooms, 8 activities, 440 recordings.
+Leave one room out (test rooms and people never seen in training). Chance is 12.5%.
+
+| Train on, test on | Accuracy | Macro F1 |
+| --- | --- | --- |
+| Simulated, then simulated (unseen people) | 73% | 0.70 |
+| Real, then real (unseen people, seen rooms) | 43% | 0.39 |
+| Real, then real (unseen room), CNN | 30% | 0.28 |
+| Real, then real (unseen room), paper baseline | 18% | 0.16 |
+| Simulated, then real | 9 to 16% | 0.05 to 0.09 |
+
+The simulator and the CNN work, but models trained on simulation do not yet transfer to real
+WiFi. The cause is measured: real CSI has about 3x more high-frequency noise than the simulation,
+and the room layout is unknown. Full write-up: [docs/mmfi_sim2real.md](docs/mmfi_sim2real.md).
+Raw result files: [docs/results](docs/results).
+
+![Simulated vs real WiFi, low band](docs/figures/mmfi/sim_vs_real_lowband.png)
+
+## Built on
 
 This project **builds on** the method and sample data of:
 
@@ -14,6 +40,7 @@ The original MATLAB code and the sample data are owned by UCSB and are for acade
 use only ([lab page](https://web.ece.ucsb.edu/mostofi-lab/imwut20-data.html)).
 They are **not** included in this repository. This repository is a new Python
 implementation, written from the paper and checked against the original outputs.
+Everything under "New in rfsim" below is new work.
 
 ## Status
 
@@ -26,7 +53,6 @@ implementation, written from the paper and checked against the original outputs.
 | Cloud scale-out on Modal (simulation on CPUs, training on GPUs) | Done: 440 clips in about 15 min (`cloud/`) |
 | Deep classifier + paper baseline (33 quantile features) | Done (`rfsim/baseline.py`, `rfsim/deep.py`); DANN option |
 | Test on real WiFi data (MM-Fi, 440 recordings, 8 classes) | Done. Real-to-real CNN: 30% in an unseen room, 43% for unseen people (chance 12.5%). Sim-to-real: at chance; diagnosed in `docs/mmfi_sim2real.md` |
-| GPU / vectorized simulator | Planned |
 
 ## How the pipeline works
 
@@ -178,6 +204,6 @@ interpolation. The 0.5-quantile curves match with cosine similarity 1.000 for al
 
 ## Licenses
 
-- Code in this repository: MIT (see `LICENSE`).
+- Code in this repository: MIT (see `LICENSE`). It covers only this code, not the data or models below.
 - IMWUT 2020 code and data: UCSB, academic use only. Not redistributed here.
 - SMPL body model: its own non-commercial license. Download it yourself; never commit it.
