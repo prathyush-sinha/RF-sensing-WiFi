@@ -155,7 +155,7 @@ rename it to `SMPL_NEUTRAL.pkl`. SMPL-X ships `SMPLX_NEUTRAL.npz` as is.
 
 Zip formats for step 2: videos as `<activity>/<clip>.mp4`; body models as
 `smpl/SMPL_NEUTRAL.pkl` and `smplx/SMPLX_NEUTRAL.npz`. Every script prints its options with `--help`.
-Results and their meaning: `docs/mmfi_sim2real.md`. Classifier details: `docs/classifier.md`.
+Results and their meaning: `docs/mmfi_sim2real.md`; raw result files: `docs/results/`. Classifier details: `docs/classifier.md`.
 
 ## Validation against the original MATLAB code
 

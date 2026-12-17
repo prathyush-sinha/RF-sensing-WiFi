@@ -1,0 +1,140 @@
+{
+ "classes": [
+  "bow",
+  "front_lunge",
+  "jump_up",
+  "kick",
+  "mark_time",
+  "pick_up",
+  "side_lunge",
+  "squat"
+ ],
+ "n_sim": 0,
+ "n_real": 440,
+ "args": {
+  "sim": null,
+  "real": "outputs/mmfi/real_lowband_mmfi_minmax",
+  "out": "outputs/mmfi/results/real2real_v2mm_deep",
+  "protocol": [
+   "mmfi"
+  ],
+  "test_subjects": null,
+  "max_copy": null,
+  "epochs": 30,
+  "threads": 3,
+  "seed": 0,
+  "models": [
+   "deep"
+  ],
+  "skip_real2real": false
+ },
+ "folds": {
+  "mmfi_S31-S40": {
+   "test_subjects": [
+    "S31",
+    "S32",
+    "S33",
+    "S34",
+    "S35",
+    "S36",
+    "S37",
+    "S38",
+    "S39",
+    "S40"
+   ],
+   "n_test": 110,
+   "n_train_sim": 0,
+   "n_train_real": 330,
+   "real2real/deep": {
+    "unit_acc": 0.18392857142857144,
+    "n_units": 6160,
+    "rec_acc": 0.22727272727272727,
+    "rec_f1": 0.19807343391902216,
+    "n_rec": 110,
+    "cm": [
+     [
+      2,
+      3,
+      0,
+      0,
+      0,
+      1,
+      3,
+      1
+     ],
+     [
+      5,
+      3,
+      0,
+      3,
+      0,
+      0,
+      2,
+      7
+     ],
+     [
+      3,
+      3,
+      2,
+      0,
+      1,
+      0,
+      1,
+      0
+     ],
+     [
+      5,
+      1,
+      2,
+      2,
+      1,
+      0,
+      8,
+      1
+     ],
+     [
+      2,
+      1,
+      1,
+      1,
+      3,
+      1,
+      1,
+      0
+     ],
+     [
+      3,
+      0,
+      0,
+      3,
+      0,
+      0,
+      3,
+      1
+     ],
+     [
+      1,
+      1,
+      3,
+      2,
+      0,
+      1,
+      12,
+      0
+     ],
+     [
+      2,
+      2,
+      0,
+      1,
+      0,
+      0,
+      4,
+      1
+     ]
+    ],
+    "seconds": 1778.0
+   }
+  }
+ }
+}

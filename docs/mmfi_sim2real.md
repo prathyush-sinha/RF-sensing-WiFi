@@ -148,3 +148,5 @@ python scripts/eval_splits.py --sim SIM_LOW --real REAL_LOW --out RESULTS --prot
 modal run cloud/train_modal.py --sim SIM_LOW --real REAL_LOW --out RESULTS --protocol loro --gpu L4
 python scripts/eval_splits.py --report RESULTS
 ```
+
+Raw result files for every table: [`docs/results/`](results/README.md).

@@ -1,0 +1,150 @@
+{
+ "classes": [
+  "bow",
+  "front_lunge",
+  "jump_up",
+  "kick",
+  "mark_time",
+  "pick_up",
+  "side_lunge",
+  "squat"
+ ],
+ "n_sim": 0,
+ "n_real": 440,
+ "args": {
+  "sim": null,
+  "real": "outputs/mmfi/real_spectrograms",
+  "out": "outputs/mmfi/results/real2real_baseline_inroom",
+  "protocol": [
+   "subjects"
+  ],
+  "test_subjects": [
+   "S08",
+   "S09",
+   "S10",
+   "S18",
+   "S19",
+   "S20",
+   "S28",
+   "S29",
+   "S38",
+   "S39"
+  ],
+  "max_copy": null,
+  "epochs": 30,
+  "threads": 2,
+  "seed": 0,
+  "models": [
+   "baseline"
+  ]
+ },
+ "folds": {
+  "subjects_S08-S09-S10-S18-S19-S20-S28-S29-S38-S39": {
+   "test_subjects": [
+    "S08",
+    "S09",
+    "S10",
+    "S18",
+    "S19",
+    "S20",
+    "S28",
+    "S29",
+    "S38",
+    "S39"
+   ],
+   "n_test": 110,
+   "n_train_sim": 0,
+   "n_train_real": 330,
+   "real2real/baseline": {
+    "unit_acc": 0.21161495624502785,
+    "n_units": 1257,
+    "rec_acc": 0.2727272727272727,
+    "rec_f1": 0.22128173550587343,
+    "n_rec": 110,
+    "cm": [
+     [
+      5,
+      4,
+      0,
+      0,
+      0,
+      0,
+      1,
+      0
+     ],
+     [
+      5,
+      6,
+      0,
+      1,
+      1,
+      0,
+      5,
+      2
+     ],
+     [
+      0,
+      1,
+      4,
+      1,
+      1,
+      0,
+      3,
+      0
+     ],
+     [
+      4,
+      1,
+      2,
+      0,
+      3,
+      1,
+      9,
+      0
+     ],
+     [
+      2,
+      4,
+      3,
+      0,
+      0,
+      0,
+      1,
+      0
+     ],
+     [
+      2,
+      1,
+      0,
+      0,
+      1,
+      2,
+      2,
+      2
+     ],
+     [
+      1,
+      1,
+      1,
+      1,
+      2,
+      0,
+      13,
+      1
+     ],
+     [
+      1,
+      2,
+      1,
+      1,
+      1,
+      0,
+      4,
+      0
+     ]
+    ],
+    "seconds": 11.7
+   }
+  }
+ }
+}
