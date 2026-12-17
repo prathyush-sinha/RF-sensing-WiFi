@@ -42,22 +42,13 @@ def _sim_chunk(args):
     return simulate_link(verts_chunk, link_idx, link, parts, cfg)
 
 
-def simulate_video(video, parts, cfg, workers: int = 1, chunk: int = 200):
-    """Run alignment, resampling, and simulation for one video.
+def simulate_sequence(t, verts, parts, cfg, workers: int = 1, chunk: int = 200):
+    """Simulate all links for an aligned sequence ``verts`` (T, 6890, 3) at times ``t``.
 
-    Returns a dict with the spectrograms per link (``sp``), ``F``, ``T``,
-    the raw signals ``rs``, ``period_start_times`` and the resampled time ``tq``.
+    Returns a dict with spectrograms ``sp`` (links, F, K), ``F``, ``T``,
+    raw signals ``rs`` (links, samples) and the resampled time ``tq``.
     """
-    verts, starts = align(video, parts)
-    if np.all(np.isnan(starts)):
-        period_times = np.array([0.0])
-    else:
-        frames = np.arange(1, len(video.t) + 1)
-        period_times = np.interp(starts, frames, video.t, left=np.nan, right=np.nan)
-
-    noarm = parts["noarm"]
-    tq, v = resample(video.t, verts[:, noarm, :], cfg.ts, cfg.smooth_window)
-
+    tq, v = resample(t, verts[:, parts["noarm"], :], cfg.ts, cfg.smooth_window)
     rs_all, sp_all = [], []
     for li, link in enumerate(cfg.links):
         jobs = [(v[s:s + chunk], li, link, parts, cfg) for s in range(0, len(v), chunk)]
@@ -69,5 +60,17 @@ def simulate_video(video, parts, cfg, workers: int = 1, chunk: int = 200):
         S, F, T = power_spectrogram(rs, cfg.ts, cfg.stft_window_s, cfg.lowfreq_window_s, cfg.freqs)
         rs_all.append(rs)
         sp_all.append(S)
-    return {"sp": np.stack(sp_all), "F": F, "T": T, "rs": np.stack(rs_all),
-            "tq": tq, "period_start_times": period_times}
+    return {"sp": np.stack(sp_all), "F": F, "T": T, "rs": np.stack(rs_all), "tq": tq}
+
+
+def simulate_video(video, parts, cfg, workers: int = 1, chunk: int = 200):
+    """Paper pipeline for one IMWUT sample video: per-activity alignment, then simulation."""
+    verts, starts = align(video, parts)
+    if np.all(np.isnan(starts)):
+        period_times = np.array([0.0])
+    else:
+        frames = np.arange(1, len(video.t) + 1)
+        period_times = np.interp(starts, frames, video.t, left=np.nan, right=np.nan)
+    res = simulate_sequence(video.t, verts, parts, cfg, workers, chunk)
+    res["period_start_times"] = period_times
+    return res

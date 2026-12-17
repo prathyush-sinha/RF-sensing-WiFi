@@ -20,10 +20,13 @@ implementation, written from the paper and checked against the original outputs.
 | Part | Status |
 | --- | --- |
 | Python port of the pipeline (alignment, Born simulation, spectrogram) | Done, validated against MATLAB |
+| General alignment for any activity (no per-activity rules) | Done, tested on the 6 sample videos |
+| Data augmentation (position, heading, speed, body size, Tx/Rx error) | Done |
+| Modern mesh recovery from video (GVHMR) to replace Mask R-CNN + HMR | Done (Kaggle T4). Mean feature cosine 0.86 vs paper meshes, see `docs/gvhmr_vs_paper.md` |
+| Cloud scale-out on Modal (simulation on CPUs, training on GPUs) | Done: 440 clips in about 15 min (`cloud/`) |
+| Deep classifier + paper baseline (33 quantile features) | Done (`rfsim/baseline.py`, `rfsim/deep.py`); DANN option |
+| Test on real WiFi data (MM-Fi, 440 recordings, 8 classes) | Done. Real-to-real CNN: 30% in an unseen room, 43% for unseen people (chance 12.5%). Sim-to-real: at chance; diagnosed in `docs/mmfi_sim2real.md` |
 | GPU / vectorized simulator | Planned |
-| Modern mesh recovery from video (GVHMR) to replace Mask R-CNN + HMR | Planned |
-| Deep classifier + paper baseline (33 quantile features) | Planned |
-| Test on real WiFi data (MM-Fi) | Planned |
 
 ## How the pipeline works
 
@@ -44,21 +47,111 @@ implementation, written from the paper and checked against the original outputs.
 
 Default setup (`rfsim/config.py`): 5.18 GHz, three links along x, y and z (Fig. 3 of the paper).
 
+## New in rfsim (beyond the paper code)
+
+- **General alignment** (`rfsim/align_general.py`). With world-grounded meshes (gravity
+  known), one rule aligns every activity: heading from the left-right legs, floor at z = 0,
+  pelvis above the origin. Repetition period from the mesh alone.
+  See `docs/general_alignment.md`.
+- **Any mesh source** (`rfsim/io_mesh.py`). A simple `.npz` format (time, SMPL vertices, z up).
+- **GVHMR on Kaggle** (`kaggle/gvhmr_to_rfsim_kaggle.ipynb`, `colab/run_gvhmr.py`). Video to
+  world-grounded SMPL meshes on a free T4 GPU. Checked against the paper's meshes:
+  mean motion-feature cosine 0.86, periods within 1 frame for 5 of 6 videos.
+  See `docs/gvhmr_vs_paper.md`.
+- **Augmentation** (`rfsim/augment.py`). Shift, turn, speed, body size and Tx/Rx position errors.
+- **Real WiFi benchmark on MM-Fi** (`rfsim/io_mmfi.py`, `scripts/eval_splits.py`). MM-Fi standard
+  split and leave-one-room-out, sim-to-real and real-to-real, baseline and CNN.
+  Results and the sim-to-real diagnosis: `docs/mmfi_sim2real.md`.
+- **Low-band processing** (`rfsim/lowband.py`). Band-pass and PCA over subcarriers (as in CARM),
+  the same steps for real CSI and simulated signals, optional real-like receiver noise.
+- **Domain-adversarial CNN** (`rfsim/deep.py`, `X_target=`). Gradient-reversal domain head that
+  uses unlabeled real WiFi.
+- **Cloud runs on Modal** (`cloud/simulate_modal.py`, `cloud/train_modal.py`, `cloud/gvhmr_modal.py`).
+
+## Repository layout
+
+```
+rfsim/      the Python package (alignment, Born simulation, spectrograms, MM-Fi loader,
+            low-band processing, baseline and CNN classifiers)
+scripts/    command-line steps (simulate, make real spectrograms, train, evaluate)
+cloud/      the same steps on Modal (GVHMR on GPUs, simulation on CPUs, training on GPUs)
+colab/      GVHMR (video to SMPL meshes) on Google Colab
+kaggle/     GVHMR on Kaggle
+docs/       write-ups, results and figures
+tests/      unit tests (no data needed)
+```
+
 ## Install
 
+Python 3.10 or newer.
+
 ```bash
-pip install -e .[dev]
-pytest -q
+git clone https://github.com/prathyush-sinha/RF-sensing-WiFi.git
+cd RF-sensing-WiFi
+pip install -e ".[dev,ml]"      # numpy, scipy, matplotlib, scikit-learn, torch, pytest
+pytest -q                        # all tests run without any dataset
+pip install -e ".[cloud]"        # optional: Modal, for the cloud/ scripts
 ```
+
+## Data you need (not in this repository)
+
+None of the datasets or body models may be redistributed, so download them yourself.
+The commands below assume this layout next to the repository:
+
+```
+workspace/
+  RF-sensing-WiFi/        this repository
+  data/
+    imwut20/              IMWUT 2020 release (IMWUT20_DataAndCodes), from the lab page above
+    mmfi/raw/             MM-Fi E01..E04 (WiFi CSI and RGB frames)
+    body_models/          SMPL_NEUTRAL.pkl and SMPLX_NEUTRAL.npz
+  outputs/                everything the scripts write
+```
+
+| What | Where to get it | Used for |
+| --- | --- | --- |
+| IMWUT 2020 sample data and MATLAB code | [Mostofi lab page](https://web.ece.ucsb.edu/mostofi-lab/imwut20-data.html) | validation, room layout files (`MeshInfoMatFiles`) |
+| MM-Fi dataset | [MM-Fi on GitHub](https://github.com/ybhbingo/MMFi_dataset) (request access there) | real WiFi CSI and the RGB videos |
+| SMPL (neutral) and SMPL-X | [smpl.is.tue.mpg.de](https://smpl.is.tue.mpg.de), [smpl-x.is.tue.mpg.de](https://smpl-x.is.tue.mpg.de) (free registration) | mesh recovery with [GVHMR](https://github.com/zju3dv/GVHMR) |
 
 ## Run on the IMWUT 2020 sample videos
 
-You need a local copy of the original release (folder `IMWUT20_DataAndCodes`).
+```bash
+python scripts/simulate_imwut_samples.py --imwut-dir ../data/imwut20 --out ../outputs/imwut20/spectrograms
+python scripts/compare_with_matlab.py   --imwut-dir ../data/imwut20 --py ../outputs/imwut20/spectrograms --report ../outputs/imwut20/validation
+```
+
+## Reproduce the MM-Fi study
+
+Each step writes to `../outputs/mmfi/`. Steps 2, 3 and 6 can run on a PC or on Modal.
 
 ```bash
-python scripts/simulate_imwut_samples.py --imwut-dir PATH/IMWUT20_DataAndCodes --out outputs/spectrograms
-python scripts/compare_with_matlab.py   --imwut-dir PATH/IMWUT20_DataAndCodes --py outputs/spectrograms --report outputs/validation
+# 1. MM-Fi: extract WiFi CSI and turn RGB frames into videos (8 activities)
+python scripts/extract_mmfi.py   --zip ../data/mmfi/E01.zip ../data/mmfi/E02.zip ../data/mmfi/E03.zip ../data/mmfi/E04.zip --out ../data/mmfi/raw
+python scripts/mmfi_rgb_to_mp4.py --zip ../data/mmfi/all_images.zip --out ../data/mmfi/videos
+
+# 2. Videos to SMPL meshes with GVHMR (needs a GPU): Modal, or the Colab/Kaggle notebook
+modal run cloud/gvhmr_modal.py --videos-zip VIDEOS.zip --body-models-zip BODY_MODELS.zip --part all --download-to ../outputs/mmfi/meshes
+
+# 3. Meshes to simulated WiFi, 4 random layouts per clip
+modal run cloud/simulate_modal.py --mesh-dir ../outputs/mmfi/meshes --imwut-dir ../data/imwut20 --out ../outputs/mmfi/sim_v2 --copies 3
+#    (or on a PC: python scripts/simulate_dataset.py --mesh-dir ... --imwut-dir ... --out ... --layout mmfi)
+
+# 4. Real WiFi to spectrograms
+python scripts/mmfi_real_spectrograms.py --mmfi-dir ../data/mmfi/raw --out ../outputs/mmfi/real_spectrograms
+
+# 5. Low-band processing, the same for real and simulated WiFi
+python scripts/make_lowband.py real --mmfi-dir ../data/mmfi/raw --src ../outputs/mmfi/real_spectrograms --out ../outputs/mmfi/real_lowband
+python scripts/make_lowband.py sim  --src ../outputs/mmfi/sim_v2 --out ../outputs/mmfi/sim_lowband
+
+# 6. Train and test (leave one room out), then write the report
+python scripts/eval_splits.py --sim ../outputs/mmfi/sim_lowband --real ../outputs/mmfi/real_lowband --out ../outputs/mmfi/results/lowband --protocol loro
+python scripts/eval_splits.py --report ../outputs/mmfi/results/lowband
 ```
+
+Zip formats for step 2: videos as `<activity>/<clip>.mp4`; body models as
+`smpl/SMPL_NEUTRAL.pkl` and `smplx/SMPLX_NEUTRAL.npz`. Every script prints its options with `--help`.
+Results and their meaning: `docs/mmfi_sim2real.md`. Classifier details: `docs/classifier.md`.
 
 ## Validation against the original MATLAB code
 

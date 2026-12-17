@@ -8,3 +8,10 @@ data/
 *.mat
 # SMPL model files have their own license: never commit them
 *.pkl
+# local data, large files and secrets: never commit
+*.zip
+*.mp4
+*.npy
+*.pt
+.env
+to_delete/

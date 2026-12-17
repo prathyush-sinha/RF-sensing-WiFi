@@ -89,3 +89,39 @@ def test_lcs_of_box():
     pts[10] = [0, 0, -1]
     lx, ly, lz = local_coordinate_system(pts, np.arange(6890), toes)
     assert lx[0] > 0.99 and lz[2] > 0.99 and abs(ly[1]) > 0.99
+
+
+def test_align_world_is_heading_invariant():
+    from rfsim.align_general import align_world, rot_z
+    rng = np.random.default_rng(5)
+    T, N = 4, 6890
+    verts = rng.normal(size=(T, N, 3)) * 0.05
+    parts = {"left_thigh_idx": np.arange(0, 100), "left_foot_idx": np.arange(100, 150),
+             "right_thigh_idx": np.arange(200, 300), "right_foot_idx": np.arange(300, 350),
+             "hip_idx": np.arange(400, 450)}
+    verts[:, :150, 1] += 0.2          # left side is +y
+    verts[:, 200:350, 1] -= 0.2
+    a, _ = align_world(verts, parts)
+    b, _ = align_world(verts @ rot_z(1.234).T + np.array([1.0, -2.0, 0.5]), parts)
+    assert np.allclose(a, b, atol=1e-9)
+    left = a[:, :150].mean(axis=(0, 1)) - a[:, 200:350].mean(axis=(0, 1))
+    assert left[1] > 0 and abs(left[0]) < 1e-9
+
+
+def test_period_from_signal():
+    from rfsim.align_general import estimate_period_frames
+    t = np.arange(600)
+    assert abs(estimate_period_frames(np.sin(2 * np.pi * t / 60.0)) - 60) < 1.5
+
+
+def test_augment_keeps_floor_and_shape():
+    from rfsim.augment import random_augment
+    from rfsim.config import SimConfig
+    rng = np.random.default_rng(6)
+    verts = rng.uniform(0, 1, size=(5, 100, 3))
+    verts[..., 2] -= verts[..., 2].min()
+    t = np.linspace(0, 1, 5)
+    t2, v2, cfg2, p = random_augment(t, verts, SimConfig(), rng)
+    assert v2.shape == verts.shape and np.isclose(t2[-1], 1 / p["speed"])
+    assert abs(v2[..., 2].min()) < 1e-9
+    assert len(cfg2.links) == 3
